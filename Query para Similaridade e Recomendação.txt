@@ -1,0 +1,15 @@
+// 1. Encontrar as músicas que o João (Usuário Similar) ouviu
+MATCH (joao:User {name: "João"})-[w:LISTENED_TO]->(s:Song)
+
+// 2. Filtrar músicas que a Ana (Usuária Alvo) NÃO ouviu
+WHERE NOT EXISTS {
+  (ana:User {name: "Ana"})-[:LISTENED_TO]->(s)
+}
+
+// 3. Encontrar o Artista
+MATCH (s)-[:PERFORMED_BY]->(a:Artist)
+
+// 4. Calcular o score
+RETURN a.name AS ArtistaRecomendado, count(s) AS MusicasOuvidasPeloSimilar, sum(w.count) AS TotalEscutasDoSimilar
+ORDER BY MusicasOuvidasPeloSimilar DESC, TotalEscutasDoSimilar DESC
+LIMIT 3

@@ -1,0 +1,24 @@
+// Quais artistas você recomendaria com base nos artistas de rock mais ouvidos?
+
+// 1. Encontrar o Gênero "Rock"
+MATCH (g:Genre {name: "Rock"})<-[:IN_GENRE]-(s:Song)<-[w:LISTENED_TO]-(u:User)
+
+// 2. Agrupar por Artista e somar o total de vezes que suas músicas foram ouvidas (Popularidade)
+MATCH (s)-[:PERFORMED_BY]->(a:Artist)
+WITH a, sum(w.count) AS TotalListens
+
+// 3. Encontrar outros artistas (não Rock) que são populares entre esses ouvintes
+WITH a AS PopularRockArtist, TotalListens
+ORDER BY TotalListens DESC
+LIMIT 3 
+
+// 4. Encontrar USUÁRIOS que ouviram esses Top Artistas de Rock
+MATCH (u:User)-[w2:LISTENED_TO]->(s2:Song)-[:PERFORMED_BY]->(PopularRockArtist)
+
+// 5. Encontrar OUTROS artistas que esses mesmos usuários OUVE
+MATCH (u)-[:LISTENED_TO]->(s3:Song)-[:PERFORMED_BY]->(RecommendedArtist:Artist)
+WHERE RecommendedArtist <> PopularRockArtist 
+
+RETURN RecommendedArtist.name AS ArtistaRecomendado, labels(RecommendedArtist) AS Tipo, count(DISTINCT u) AS OuvintesEmComum, sum(w2.count) AS TotalListasEmComum
+ORDER BY OuvintesEmComum DESC, TotalListasEmComum DESC
+LIMIT 5

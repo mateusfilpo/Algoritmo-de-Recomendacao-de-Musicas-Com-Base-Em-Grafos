@@ -1,0 +1,72 @@
+// 1. Constraints
+CREATE CONSTRAINT user_unique_id IF NOT EXISTS FOR (u:User) REQUIRE u.id IS UNIQUE;
+CREATE CONSTRAINT song_unique_id IF NOT EXISTS FOR (s:Song) REQUIRE s.id IS UNIQUE;
+CREATE CONSTRAINT artist_unique_name IF NOT EXISTS FOR (a:Artist) REQUIRE a.name IS UNIQUE;
+CREATE CONSTRAINT genre_unique_name IF NOT EXISTS FOR (g:Genre) REQUIRE g.name IS UNIQUE;
+
+// 2. Criação dos Nós
+
+// Usuários
+MERGE (u1:User {id: 1, name: "Maria"})
+MERGE (u2:User {id: 2, name: "João"})
+MERGE (u3:User {id: 3, name: "Pedro"})
+MERGE (u4:User {id: 4, name: "Ana"});
+
+// Artistas
+MERGE (a1:Artist {name: "Queen"})
+MERGE (a2:Artist {name: "Metallica"})
+MERGE (a3:Artist {name: "Marisa Monte"})
+MERGE (a4:Artist {name: "Legião Urbana"})
+MERGE (a5:Artist {name: "Elton John"});
+
+// Gêneros
+MERGE (g1:Genre {name: "Rock"})
+MERGE (g2:Genre {name: "MPB"})
+MERGE (g3:Genre {name: "Pop"});
+
+// Músicas
+MERGE (s1:Song {id: 101, title: "Bohemian Rhapsody"})
+MERGE (s2:Song {id: 102, title: "Another One Bites the Dust"})
+MERGE (s3:Song {id: 103, title: "Enter Sandman"})
+MERGE (s4:Song {id: 104, title: "Nothing Else Matters"})
+MERGE (s5:Song {id: 105, title: "Bem Que Se Quis"})
+MERGE (s6:Song {id: 106, title: "Ainda Lembro"})
+MERGE (s7:Song {id: 107, title: "Faroeste Caboclo"})
+MERGE (s8:Song {id: 108, title: "Eduardo e Mônica"})
+MERGE (s9:Song {id: 109, title: "Rocket Man"})
+MERGE (s10:Song {id: 110, title: "Tiny Dancer"});
+
+// 3. Criação dos Relacionamentos
+
+// Song PERFORMED_BY Artist
+MATCH (s1:Song {id: 101}), (s2:Song {id: 102}), (a1:Artist {name: "Queen"}) MERGE (s1)-[:PERFORMED_BY]->(a1) MERGE (s2)-[:PERFORMED_BY]->(a1);
+MATCH (s3:Song {id: 103}), (s4:Song {id: 104}), (a2:Artist {name: "Metallica"}) MERGE (s3)-[:PERFORMED_BY]->(a2) MERGE (s4)-[:PERFORMED_BY]->(a2);
+MATCH (s5:Song {id: 105}), (s6:Song {id: 106}), (a3:Artist {name: "Marisa Monte"}) MERGE (s5)-[:PERFORMED_BY]->(a3) MERGE (s6)-[:PERFORMED_BY]->(a3);
+MATCH (s7:Song {id: 107}), (s8:Song {id: 108}), (a4:Artist {name: "Legião Urbana"}) MERGE (s7)-[:PERFORMED_BY]->(a4) MERGE (s8)-[:PERFORMED_BY]->(a4);
+MATCH (s9:Song {id: 109}), (s10:Song {id: 110}), (a5:Artist {name: "Elton John"}) MERGE (s9)-[:PERFORMED_BY]->(a5) MERGE (s10)-[:PERFORMED_BY]->(a5);
+
+// Song IN_GENRE Genre
+MATCH (s:Song)-[:PERFORMED_BY]->(a) WHERE a.name IN ["Queen", "Metallica", "Legião Urbana"]
+MATCH (g1:Genre {name: "Rock"}) MERGE (s)-[:IN_GENRE]->(g1);
+MATCH (s:Song)-[:PERFORMED_BY]->(a) WHERE a.name = "Marisa Monte"
+MATCH (g2:Genre {name: "MPB"}) MERGE (s)-[:IN_GENRE]->(g2);
+MATCH (s:Song)-[:PERFORMED_BY]->(a) WHERE a.name = "Elton John"
+MATCH (g3:Genre {name: "Pop"}) MERGE (s)-[:IN_GENRE]->(g3);
+
+// User LISTENED_TO Song (com propriedade 'count')
+MATCH (u1:User {id: 1}), (s1:Song {id: 101}), (s2:Song {id: 102}), (s9:Song {id: 109})
+MERGE (u1)-[:LISTENED_TO {count: 15}]->(s1) MERGE (u1)-[:LISTENED_TO {count: 8}]->(s2) MERGE (u1)-[:LISTENED_TO {count: 5}]->(s9);
+
+MATCH (u2:User {id: 2}), (s3:Song {id: 103}), (s4:Song {id: 104}), (s7:Song {id: 107})
+MERGE (u2)-[:LISTENED_TO {count: 20}]->(s3) MERGE (u2)-[:LISTENED_TO {count: 12}]->(s4) MERGE (u2)-[:LISTENED_TO {count: 3}]->(s7);
+
+MATCH (u3:User {id: 3}), (s5:Song {id: 105}), (s6:Song {id: 106}), (s1:Song {id: 101})
+MERGE (u3)-[:LISTENED_TO {count: 18}]->(s5) MERGE (u3)-[:LISTENED_TO {count: 15}]->(s6) MERGE (u3)-[:LISTENED_TO {count: 2}]->(s1);
+
+MATCH (u4:User {id: 4}), (s3:Song {id: 103}), (s7:Song {id: 107}), (s8:Song {id: 108})
+MERGE (u4)-[:LISTENED_TO {count: 10}]->(s3) MERGE (u4)-[:LISTENED_TO {count: 8}]->(s7) MERGE (u4)-[:LISTENED_TO {count: 5}]->(s8);
+
+// User FOLLOWS Artist
+MATCH (u1:User {id: 1}), (a1:Artist {name: "Queen"}), (a5:Artist {name: "Elton John"}) MERGE (u1)-[:FOLLOWS]->(a1) MERGE (u1)-[:FOLLOWS]->(a5);
+MATCH (u2:User {id: 2}), (a2:Artist {name: "Metallica"}) MERGE (u2)-[:FOLLOWS]->(a2);
+MATCH (u3:User {id: 3}), (a3:Artist {name: "Marisa Monte"}) MERGE (u3)-[:FOLLOWS]->(a3);
